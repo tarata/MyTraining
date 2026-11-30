@@ -1,4 +1,4 @@
-name: RUOSS 3.2.1 Android con Firebase
+name: RUOSS 3.2.2 Android con Firebase
 on:
   push:
     branches: ['feature/ruoss-3.2.1-firebase']
@@ -29,6 +29,13 @@ jobs:
           "$RUNNER_TEMP/ruoss-tests/node_modules/.bin/playwright" install --with-deps chromium webkit
           NODE_PATH="$RUNNER_TEMP/ruoss-tests/node_modules" node tests/mobile.cjs
       - run: gradle assembleDebug bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RUOSS-3.2.2-APK-AAB-test
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: build-input
@@ -72,7 +79,7 @@ jobs:
           New-Item -ItemType Directory -Force $dir | Out-Null
           $apk = Get-ChildItem build-input -Recurse -Filter *.apk
           $aab = Get-ChildItem build-input -Recurse -Filter *.aab
-          Copy-Item $aab.FullName 'pacchetto/RUOSS-3.2.1-Play.aab'
+          Copy-Item $aab.FullName 'pacchetto/RUOSS-3.2.2-Play-unsigned.aab'
           Copy-Item packaging/Prepara-APK.ps1,packaging/Prepara-APK.cmd,packaging/LEGGIMI.txt,packaging/dati-ruoss.py pacchetto
           Copy-Item "$env:ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" $dir
           Copy-Item "$env:ANDROID_HOME/platform-tools/adb.exe","$env:ANDROID_HOME/platform-tools/AdbWinApi.dll","$env:ANDROID_HOME/platform-tools/AdbWinUsbApi.dll" $dir
@@ -94,7 +101,7 @@ jobs:
           path: fixtures
       - uses: actions/upload-artifact@v4
         with:
-          name: RUOSS-3.2.1-Android
+          name: RUOSS-3.2.2-Android
           path: pacchetto/
           if-no-files-found: error
   upgrade:
