@@ -9,6 +9,7 @@ const { pathToFileURL } = require('node:url');
   try{
    const page=await browser.newPage({viewport:{width:360,height:780},timezoneId:'Europe/Rome'});
    const errors=[];
+   const guided=path.startsWith('app/');
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto(pathToFileURL(resolve(path)).href);
    await page.evaluate(()=>{
@@ -17,6 +18,7 @@ const { pathToFileURL } = require('node:url');
    });
    const click=text=>page.getByRole('button',{name:text,exact:true}).click();
    const menu=async text=>{await page.locator('#toolsMenu summary').click();await click(text)};
+   if(guided){assert(await page.locator('#startWorkout').isDisabled());assert.match(await page.locator('#guide').innerText(),/Seleziona/);for(const day of ['A','B','C']){await click(day);assert(!(await page.locator('#startWorkout').isDisabled()));assert.match(await page.locator('#guide').innerText(),/Inizia/);}}
    await menu('Schede');
    await click('Scarica Template');
    await page.evaluate(()=>importPlan(calls.at(-1)[3]));
@@ -28,6 +30,7 @@ const { pathToFileURL } = require('node:url');
    await click('Condividi');
    assert.equal(await page.evaluate(()=>JSON.parse(calls.at(-1)[3]).plans.A.at(-1)[0]),'Rematore test');
    await page.reload();
+   if(guided){assert(await page.locator('#startWorkout').isDisabled());await click('A');}
    assert(await page.getByRole('heading',{name:'Rematore test'}).count());
    await menu('Schede');await click('Reset');await click('Salva');
    await page.locator('#nav button').first().click();
