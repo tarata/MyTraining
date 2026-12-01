@@ -60,6 +60,19 @@ const { pathToFileURL } = require('node:url');
    await click('Termina');await click('Salva sessione');
    await menu('Storico');
    assert.equal(await page.locator('.historyHead').count(),1);
+   if(guided){
+     await menu('Progressi');await menu('Storico');
+     await click('Elimina allenamento');await click('Elimina');
+     assert.equal(await page.locator('.historyHead').count(),0);
+     await page.reload();
+     assert.equal(await page.evaluate(()=>s.started),0);
+     assert.equal(await page.evaluate(()=>s.history.length),0);
+     await click('A');await page.locator('#startWorkout').click();
+     await page.locator('#jumpExercise').selectOption('3');
+     assert.equal(await page.locator('article[data-exercise]:visible').count(),1);
+     await click('Termina');await click('Salva sessione');await menu('Storico');
+     assert.equal(await page.locator('.historyHead').count(),1);
+   }
    for(const label of ['Settimana scorsa','Questo mese','Mese scorso','Questa settimana'])await click(label);
    await page.evaluate(()=>{
      window.calls=[];window.Android={saveFile:(...args)=>calls.push(args)};
