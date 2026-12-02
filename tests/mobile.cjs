@@ -19,9 +19,10 @@ const { pathToFileURL } = require('node:url');
    const click=text=>page.getByRole('button',{name:text,exact:true}).click();
    const menu=async text=>{await page.locator('#toolsMenu summary').click();await click(text)};
    if(guided){assert(await page.locator('#startWorkout').isDisabled());assert.match(await page.locator('#guide').innerText(),/Seleziona/);for(const day of ['A','B','C']){await page.locator('#nav button').nth(['A','B','C'].indexOf(day)).click();assert(!(await page.locator('#startWorkout').isDisabled()));assert.match(await page.locator('#guide').innerText(),/Inizia/);}}
-   await menu('Schede');if(guided)await page.evaluate(()=>showEditor());
+   await menu('Schede');if(guided)await click('Gestisci Schede');
    await click('Scarica Template');
    await page.evaluate(()=>importPlan(calls.at(-1)[3]));
+   if(guided)assert.equal(await page.locator('#messageTitle').innerText(),'Scheda importata');
    await click('Chiudi');
    await click('+ Esercizio');
    await page.locator('#exerciseName').fill('Rematore test');
@@ -32,7 +33,7 @@ const { pathToFileURL } = require('node:url');
    await page.reload();
    if(guided){assert(await page.locator('#startWorkout').isDisabled());await page.locator('#nav button').first().click();}
    assert(await page.getByRole('heading',{name:'Rematore test'}).count());
-   await menu('Schede');if(guided)await page.evaluate(()=>showEditor());await click('Reset');await click('Salva');
+   await menu('Schede');if(guided)await click('Gestisci Schede');await click('Reset');await click('Salva');
    await page.locator('#nav button').first().click();
    assert.equal(await page.getByRole('heading',{name:'Rematore test'}).count(),0);
    for(const [width,height] of [[320,568],[393,852],[844,390]]){
@@ -67,9 +68,9 @@ const { pathToFileURL } = require('node:url');
      await page.reload();
      assert.equal(await page.evaluate(()=>s.started),0);
      assert.equal(await page.evaluate(()=>s.history.length),0);
-     await page.locator('#nav button').first().click();await page.locator('#startWorkout').click();
+     await page.locator('#nav button').first().click();await page.locator('#landingStartButton').click();
      await page.locator('#jumpExercise').selectOption('3');
-     assert.equal(await page.locator('article[data-exercise]:visible').count(),1);assert(await page.getByText('Riscaldamento 5–7 min').isVisible());
+     assert.equal(await page.locator('article[data-exercise]:visible').count(),1);assert(await page.getByRole('button',{name:'5 min',exact:true}).isVisible());
      await click('Termina');await click('Salva sessione');await menu('Storico');
      assert.equal(await page.locator('.historyHead').count(),1);
    }
