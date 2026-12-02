@@ -16,8 +16,8 @@ const { pathToFileURL } = require('node:url');
     window.calls=[];
     window.Android=new Proxy({}, {get:(_,key)=>(...args)=>window.calls.push([key,...args])});
    });
-   const click=text=>page.getByRole('button',{name:text,exact:true}).click();
-   const menu=async text=>{if(guided){const target={Storico:'H',Progressi:'P',Schede:'S'}[text];await page.locator('#bottomNav button[data-view="'+target+'"]').click();await page.waitForFunction(v=>view===v,target);}else{await page.locator('#toolsMenu summary').click();await click(text)}};
+   const click=async text=>{try{await page.getByRole('button',{name:text,exact:true}).click({timeout:8000})}catch(e){console.error('UI failure',text,await page.evaluate(()=>({body:document.body.className,main:document.querySelector('#main')?.innerText,dialogs:[...document.querySelectorAll('dialog[open]')].map(x=>x.innerText),errors:document.querySelector('#status')?.textContent})),errors);throw e}};
+   const menu=async text=>{if(guided){const target={Storico:'H',Progressi:'P',Schede:'S'}[text];await page.locator('#bottomNav button[data-view="'+target+'"]').click();await page.waitForFunction(v=>view===v,target);await page.locator('#main h2').waitFor({state:'visible'});assert.match(await page.locator('#main h2').innerText(),new RegExp(text));}else{await page.locator('#toolsMenu summary').click();await click(text)}};
    if(guided){assert(await page.locator('#startWorkout').isDisabled());assert.match(await page.locator('#guide').innerText(),/Seleziona/);for(const day of ['A','B','C']){await page.locator('#nav button').nth(['A','B','C'].indexOf(day)).click();assert(!(await page.locator('#startWorkout').isDisabled()));assert.match(await page.locator('#guide').innerText(),/Inizia/);}}
    await menu('Schede');if(guided)await click('Gestisci Schede');
    await click('Scarica Template');
