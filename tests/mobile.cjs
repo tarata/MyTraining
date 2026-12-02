@@ -32,10 +32,12 @@ const { pathToFileURL } = require('node:url');
    assert.equal(await page.evaluate(()=>JSON.parse(calls.at(-1)[3]).plans.A.at(-1)[0]),'Rematore test');
    await page.reload();
    if(guided){assert(await page.locator('#startWorkout').isDisabled());await page.locator('#nav button').first().click();}
-   assert(await page.getByRole('heading',{name:'Rematore test'}).count());
+   assert(await page.evaluate(()=>plans.A.some(x=>x[0]==='Rematore test')));
+   assert.equal(await page.locator('article[data-exercise] h3').filter({hasText:'Rematore test'}).count(),1);
    await menu('Schede');if(guided)await click('Gestisci Schede');await click('Reset');await click('Salva');
    await page.locator('#nav button').first().click();
-   assert.equal(await page.getByRole('heading',{name:'Rematore test'}).count(),0);
+   assert(await page.evaluate(()=>!plans.A.some(x=>x[0]==='Rematore test')));
+   assert.equal(await page.locator('article[data-exercise] h3').filter({hasText:'Rematore test'}).count(),0);
    for(const [width,height] of [[320,568],[393,852],[844,390]]){
      await page.setViewportSize({width,height});
      const rect=await page.locator('#toolsMenu summary').boundingBox();
@@ -49,7 +51,7 @@ const { pathToFileURL } = require('node:url');
      const play=playStartTone;
      playStartTone=()=>{tones++;play()};
      const button=el('startWorkout');
-     button.click();
+     (el('landingStartButton')||button).click();
      const timestamp=s.started;
      for(let i=0;i<200;i++)button.click();
      return {tones,started:timestamp===s.started && timestamp>0,label:button.textContent,disabled:button.disabled,status:el('status').textContent};
