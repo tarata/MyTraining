@@ -17,7 +17,7 @@ const { pathToFileURL } = require('node:url');
     window.Android=new Proxy({}, {get:(_,key)=>(...args)=>window.calls.push([key,...args])});
    });
    const click=text=>page.getByRole('button',{name:text,exact:true}).click();
-   const menu=async text=>{await page.locator('#toolsMenu summary').click();await click(text)};
+   const menu=async text=>{if(guided){const target={Storico:'H',Progressi:'P',Schede:'S'}[text];await page.locator('#bottomNav button[data-view="'+target+'"]').click();await page.waitForFunction(v=>view===v,target);}else{await page.locator('#toolsMenu summary').click();await click(text)}};
    if(guided){assert(await page.locator('#startWorkout').isDisabled());assert.match(await page.locator('#guide').innerText(),/Seleziona/);for(const day of ['A','B','C']){await page.locator('#nav button').nth(['A','B','C'].indexOf(day)).click();assert(!(await page.locator('#startWorkout').isDisabled()));assert.match(await page.locator('#guide').innerText(),/Inizia/);}}
    await menu('Schede');if(guided)await click('Gestisci Schede');
    await click('Scarica Template');
@@ -65,7 +65,7 @@ const { pathToFileURL } = require('node:url');
    assert.equal(await page.locator('.historyHead').count(),1);
    if(guided){
      await menu('Progressi');await menu('Storico');
-     await click('Elimina allenamento');await click('Elimina');
+     await click('Questa settimana');assert.equal(await page.locator('.historyHead').count(),1);await click('Elimina allenamento');await click('Elimina');
      assert.equal(await page.locator('.historyHead').count(),0);
      await page.reload();
      assert.equal(await page.evaluate(()=>s.started),0);
@@ -85,7 +85,7 @@ const { pathToFileURL } = require('node:url');
    assert.equal(await page.locator('.historyHead').count(),1);
    if(guided){await page.locator('#bottomNav button[data-view="P"]').click();assert.equal(await page.locator('#main h2').innerText(),'Progressi');await page.locator('#exportProgress').click();}else{await menu('Progressi');await click('Esporta');}
    assert.equal(await page.evaluate(()=>calls.at(-1)[2].split('\r\n').length),5001);
-   if(guided){const result=await page.evaluate(()=>{const csv=calls.at(-1)[2];const before=s.history.length;importProgress(csv);const unchanged=s.history.length===before;el('message').close();return unchanged;});assert(result,'CSV reimport must not duplicate sessions');}
+   if(guided){const result=await page.evaluate(()=>{const csv=calls.at(-1)[2];const before=s.history.length;importProgress(csv);const unchanged=s.history.length===before;const success=el('messageTitle').textContent==='Importazione completata';el('message').close();return unchanged&&success;});assert(result,'CSV reimport must not duplicate sessions');}
    assert(await page.evaluate(()=>{
     const max={}; for(const d of ['A','B','C'])max[d]=Array.from({length:50},(_,i)=>['E'+i,30,'6–8',3600,'',0]);
     validate(max);max.C[0][2]='xx';try{validate(max);return false}catch{}
