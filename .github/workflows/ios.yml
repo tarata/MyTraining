@@ -1,13 +1,18 @@
 name: RUOSS iOS
 on:
   push:
-    branches: ['release/ruoss-3.2']
+    branches: ['ios/ruoss-3.3.2']
   workflow_dispatch:
 jobs:
   build:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+      - name: Verify the shared workout on WebKit
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ruoss-tests" playwright@1.56.1
+          "$RUNNER_TEMP/ruoss-tests/node_modules/.bin/playwright" install webkit
+          NODE_PATH="$RUNNER_TEMP/ruoss-tests/node_modules" node tests/mobile.cjs --webkit
       - name: Check App Store SDK
         run: |
           xcodebuild -version
@@ -23,15 +28,17 @@ jobs:
           path: build/Build/Products/Release-iphonesimulator/RUOSS.app
       - name: Build unsigned iPhone application
         run: xcodebuild -project ios/RUOSS.xcodeproj -scheme RUOSS -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath RUOSS.xcarchive CODE_SIGNING_ALLOWED=NO archive
+      - name: Verify bundled workout resource
+        run: cmp app/src/main/assets/index.html RUOSS.xcarchive/Products/Applications/RUOSS.app/index.html
       - name: Package unsigned IPA
         run: |
           mkdir -p Payload
           cp -R RUOSS.xcarchive/Products/Applications/RUOSS.app Payload/
-          ditto -c -k --keepParent RUOSS.xcarchive RUOSS-3.2.xcarchive.zip
-          zip -qr RUOSS-3.2-unsigned.ipa Payload
+          ditto -c -k --keepParent RUOSS.xcarchive RUOSS-3.3.2.xcarchive.zip
+          zip -qr RUOSS-3.3.2-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: RUOSS-iPhone-unsigned
           path: |
-            RUOSS-3.2-unsigned.ipa
-            RUOSS-3.2.xcarchive.zip
+            RUOSS-3.3.2-unsigned.ipa
+            RUOSS-3.3.2.xcarchive.zip
