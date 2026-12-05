@@ -76,6 +76,28 @@ const { pathToFileURL } = require('node:url');
      await click('Termina');await click('Salva sessione');await menu('Storico');
      assert.equal(await page.locator('.historyHead').count(),1);
    }
+   if(guided){
+     await page.locator('#toolsMenu summary').click();
+     assert.deepEqual(await page.locator('#toolsMenu button').allTextContents(),['Allenamento','Offrimi un caffè','Consiglia App']);
+     await page.locator('#toolsMenu summary').click();
+     await page.getByRole('button',{name:'Home',exact:true}).click();
+     for(const [day,color] of [['A','rgb(23, 104, 207)'],['B','rgb(23, 109, 53)'],['C','rgb(152, 80, 12)']]){
+       const sheet=page.getByRole('button',{name:'Scheda '+day,exact:true});
+       await sheet.click();
+       assert.equal(await sheet.getAttribute('aria-pressed'),'true');
+       assert.equal(await sheet.evaluate(button=>getComputedStyle(button).backgroundColor),color);
+     }
+     await click('Inizia Allenamento ▶');await click('5 min');
+     assert.equal(await page.evaluate(()=>s.restName),'Riscaldamento');
+     await click('+15 s');
+     assert(await page.evaluate(()=>s.end-Date.now()>300000));
+     await click('Termina');await click('Non salvare');await click('Annulla');
+     assert(await page.evaluate(()=>s.started>0));
+     await click('Non salvare');await click('Scarta sessione');
+     await page.reload();
+     assert.deepEqual(await page.evaluate(()=>[s.started,s.end,s.history.length,Object.keys(s.drafts.C).length]),[0,0,1,0]);
+     await menu('Storico');
+   }
    for(const label of ['Settimana scorsa','Questo mese','Mese scorso','Questa settimana'])await click(label);
    await page.evaluate(()=>{
      window.calls=[];window.Android={saveFile:(...args)=>calls.push(args)};
@@ -83,7 +105,7 @@ const { pathToFileURL } = require('node:url');
      save();showHistory();
    });
    assert.equal(await page.locator('.historyHead').count(),1);
-   if(guided){await page.locator('#bottomNav button[data-view="P"]').click();assert.equal(await page.locator('#main h2').innerText(),'Progressi');await page.locator('#exportProgress').click();}else{await menu('Progressi');await click('Esporta');}
+   if(guided){await page.locator('#bottomNav button[data-view="P"]').click();assert.equal(await page.locator('#main h2').innerText(),'Progressi');await click('Esporta');}else{await menu('Progressi');await click('Esporta');}
    assert.equal(await page.evaluate(()=>calls.at(-1)[2].split('\r\n').length),5001);
    if(guided){const result=await page.evaluate(()=>{const csv=calls.at(-1)[2];const before=s.history.length;importProgress(csv);const unchanged=s.history.length===before;const success=el('messageTitle').textContent==='Importazione completata';el('message').close();return unchanged&&success;});assert(result,'CSV reimport must not duplicate sessions');}
    assert(await page.evaluate(()=>{

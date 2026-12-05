@@ -1,7 +1,7 @@
-name: RUOSS 3.3.1 Android con Firebase
+name: RUOSS 3.3.2 Android con Firebase
 on:
   push:
-    branches: ['release/ruoss-3.3.1']
+    branches: ['release/ruoss-3.3.2']
   workflow_dispatch:
 jobs:
   build:
@@ -31,7 +31,7 @@ jobs:
       - run: gradle assembleDebug bundleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: RUOSS-3.3.1-APK-AAB-test
+          name: RUOSS-3.3.2-APK-AAB-test
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/bundle/release/app-release.aab
@@ -79,7 +79,7 @@ jobs:
           New-Item -ItemType Directory -Force $dir | Out-Null
           $apk = Get-ChildItem build-input -Recurse -Filter *.apk
           $aab = Get-ChildItem build-input -Recurse -Filter *.aab
-          Copy-Item $aab.FullName 'pacchetto/RUOSS-3.3.1-Play-unsigned.aab'
+          Copy-Item $aab.FullName 'pacchetto/RUOSS-3.3.2-Play-unsigned.aab'
           Copy-Item packaging/Prepara-APK.ps1,packaging/Prepara-APK.cmd,packaging/LEGGIMI.txt,packaging/dati-ruoss.py pacchetto
           Copy-Item "$env:ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" $dir
           Copy-Item "$env:ANDROID_HOME/platform-tools/adb.exe","$env:ANDROID_HOME/platform-tools/AdbWinApi.dll","$env:ANDROID_HOME/platform-tools/AdbWinUsbApi.dll" $dir
@@ -101,7 +101,7 @@ jobs:
           path: fixtures
       - uses: actions/upload-artifact@v4
         with:
-          name: RUOSS-3.3.1-Android
+          name: RUOSS-3.3.2-Android
           path: pacchetto/
           if-no-files-found: error
   upgrade:
@@ -127,7 +127,7 @@ jobs:
           script: bash packaging/verify-upgrade.sh
 
   signed-release:
-    if: github.ref == 'refs/heads/release/ruoss-3.3.1'
+    if: github.ref == 'refs/heads/release/ruoss-3.3.2'
     needs: upgrade
     runs-on: ubuntu-24.04
     permissions:
