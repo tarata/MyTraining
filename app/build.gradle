@@ -10,12 +10,17 @@ android {
         applicationId 'com.mytraining'
         minSdk 24
         targetSdk 36
-        versionCode 16
-        versionName '3.3.3'
+        versionCode 17
+        versionName '3.3.4'
     }
 }
 
 dependencies {
     implementation platform('com.google.firebase:firebase-bom:34.0.0')
     implementation 'com.google.firebase:firebase-messaging'
+    constraints {
+        implementation('androidx.fragment:fragment:1.8.9') {
+            because 'Use a supported Fragment version when it is pulled in transitively'
+        }
+    }
 }
