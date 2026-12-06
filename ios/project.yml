@@ -2,18 +2,31 @@ name: RUOSS
 options:
   deploymentTarget:
     iOS: "16.0"
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk.git
+    exactVersion: 12.0.0
 targets:
   RUOSS:
     type: application
     platform: iOS
     sources:
       - RUOSS
+      - path: ../app/src/main/assets/index.html
+        buildPhase: resources
+      - path: ../app/src/main/assets/exercise-videos
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: Firebase
+        product: FirebaseMessaging
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mytraining.ruoss
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: RUOSS
-        MARKETING_VERSION: "3.2"
-        CURRENT_PROJECT_VERSION: 3
+        INFOPLIST_KEY_FirebaseAppDelegateProxyEnabled: NO
+        MARKETING_VERSION: "3.3.3"
+        CURRENT_PROJECT_VERSION: 16
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"
