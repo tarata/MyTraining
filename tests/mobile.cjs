@@ -102,8 +102,60 @@ const { pathToFileURL } = require('node:url');
    assert.equal(await page.evaluate(()=>s.history.length),0);
    await page.locator('#nav button').first().click();await page.locator('#landingStartButton').click();
    await page.locator('#jumpExercise').selectOption('3');
-   assert.equal(await page.locator('article[data-exercise]:visible').count(),1);assert(await page.getByRole('button',{name:'5 min',exact:true}).isVisible());
-   await click('Termina');await click('Salva sessione');await menu('Storico');
+   assert.equal(await page.locator('article[data-exercise]:visible').count(),1);
+   await menu('Progressi');
+   await page.getByRole('button',{name:'Home',exact:true}).click();
+   assert.equal(await page.locator('#jumpExercise').inputValue(),'3');
+   await page.reload();
+   assert.equal(await page.locator('#jumpExercise').inputValue(),'3');
+   await page.locator('#jumpExercise').selectOption('-1');
+   await page.reload();
+   assert.equal(await page.locator('#jumpExercise').inputValue(),'-1');
+   await page.locator('#jumpExercise').selectOption('3');
+   const sets=await page.evaluate(()=>plans.A[3][1]);
+   for(let j=0;j<sets;j++){
+     await page.locator('#rp3_'+j).fill('8');
+     await page.locator('[data-exercise="3"] .setrow').nth(j).getByRole('button').click();
+   }
+   assert.equal(await page.locator('[data-exercise="3"] .exerciseCheck').count(),1);
+   assert.match(await page.locator('#jumpExercise option[value="3"]').textContent(),/✓/);
+   const lastSet=page.locator('[data-exercise="3"] .setrow').last().getByRole('button');
+   await lastSet.click();
+   assert.equal(await page.locator('[data-exercise="3"] .exerciseCheck').count(),0);
+   await lastSet.click();
+   assert.equal(await page.locator('[data-exercise="3"] .exerciseCheck').count(),1);
+   await page.evaluate(()=>rest(plans.A[3][0],3600));
+   for(const [width,height] of [[568,320],[844,390],[360,780]]){
+     await page.setViewportSize({width,height});
+     assert(await page.locator('#rest').evaluate(timer=>{
+       const range=document.createRange();
+       range.selectNodeContents(timer);
+       const text=range.getBoundingClientRect();
+       const frame=timer.parentElement.getBoundingClientRect();
+       return text.left>=frame.left&&text.right<=frame.right&&text.top>=frame.top
+         &&text.bottom<=frame.bottom&&document.documentElement.scrollWidth<=innerWidth;
+     }));
+   }
+   const failed=await page.evaluate(()=>{
+     const before=localStorage.getItem('training');
+     const active=s;
+     const write=Storage.prototype.setItem;
+     let cancellations=0;
+     window.Android={cancelRest:()=>cancellations++};
+     Storage.prototype.setItem=()=>{throw new DOMException('Full','QuotaExceededError')};
+     try{saveFinish()}finally{Storage.prototype.setItem=write}
+     return s===active&&s.started>0&&s.end>Date.now()&&focusIndex===3
+       &&localStorage.getItem('training')===before&&cancellations===0;
+   });
+   assert(failed);
+   assert.equal(await page.locator('#messageTitle').textContent(),'Salvataggio non riuscito');
+   await click('Chiudi');
+   await click('Termina');await click('Salva sessione');
+   await page.evaluate(()=>{for(let i=0;i<200;i++)saveFinish()});
+   await page.reload();
+   assert.deepEqual(await page.evaluate(()=>[s.started,s.end,s.history.length]),[0,0,1]);
+   assert.equal(await page.evaluate(()=>s.history[0].data[plans.A[3][0]].filter(x=>x.done).length),sets);
+   await menu('Storico');
    assert.equal(await page.locator('.historyHead').count(),1);
    await page.locator('#toolsMenu summary').click();
    assert.deepEqual(await page.locator('#toolsMenu button').allTextContents(),['Allenamento','Offrimi un caffè','Consiglia App']);
