@@ -185,7 +185,7 @@ const { pathToFileURL } = require('node:url');
    });
    assert.equal(await page.locator('.historyHead').count(),1);
    await menu('Progressi');await click('Esporta');
-   assert.equal(await page.evaluate(()=>calls.at(-1)[2].split('\r\n').length),5001);
+   assert.equal(await page.evaluate(()=>calls.at(-1)[2].split('\r\n').length),5001+sets);
    const result=await page.evaluate(()=>{const csv=calls.at(-1)[2];const before=s.history.length;importProgress(csv);const unchanged=s.history.length===before;const success=el('messageTitle').textContent==='Importazione completata';el('message').close();return unchanged&&success;});assert(result,'CSV reimport must not duplicate sessions');
    assert(await page.evaluate(()=>{
     const max={}; for(const d of ['A','B','C'])max[d]=Array.from({length:50},(_,i)=>['E'+i,30,'6–8',3600,'',0]);
