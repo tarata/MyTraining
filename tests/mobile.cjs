@@ -119,6 +119,12 @@ const { pathToFileURL } = require('node:url');
    }
    assert.equal(await page.locator('[data-exercise="3"] .exerciseCheck').count(),1);
    assert.match(await page.locator('#jumpExercise option[value="3"]').textContent(),/✓/);
+   await page.locator('#jumpExercise').selectOption('0');
+   await page.locator('#rp0_0').fill('9');
+   await page.reload();
+   assert.equal(await page.evaluate(()=>s.draft[plans.A[3][0]].filter(x=>x?.done).length),sets);
+   assert.equal(await page.locator('#rp0_0').inputValue(),'9');
+   await page.locator('#jumpExercise').selectOption('3');
    const lastSet=page.locator('[data-exercise="3"] .setrow').last().getByRole('button');
    await lastSet.click();
    assert.equal(await page.locator('[data-exercise="3"] .exerciseCheck').count(),0);

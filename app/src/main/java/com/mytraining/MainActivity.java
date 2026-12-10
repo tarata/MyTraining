@@ -19,6 +19,22 @@ public class MainActivity extends Activity { WebView web; String pendingText;
   requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},20);
  }
  w.loadUrl("file:///android_asset/index.html");}
+ private void offerSettings(boolean exact){
+  if(isFinishing()||isDestroyed())return;
+  String key=exact?"exact":"alerts";
+  android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
+  if(prefs.getBoolean(key,false))return;
+  new AlertDialog.Builder(this).setTitle("Avvisi di recupero")
+   .setMessage(exact?"Per ridurre i ritardi a schermo spento, consenti Sveglie e promemoria. Il timer in corso potrebbe subire ritardi.":"Per vedere il popup, abilita le notifiche e gli avvisi a comparsa del canale Recupero.")
+   .setNegativeButton("Più tardi",null)
+   .setPositiveButton("Impostazioni",(d,w)->{
+    try{
+     if(exact)startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName())));
+     else startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName())));
+    }catch(ActivityNotFoundException ignored){}
+   }).show();
+  prefs.edit().putBoolean(key,true).apply();
+ }
  class Bridge {
  @JavascriptInterface public void donate(){runOnUiThread(()->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.paypal.com/paypalme/APPRUOSS"))));}
  @JavascriptInterface public void saveFile(String name,String mime,String data){runOnUiThread(()->{pendingText=data;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(mime).addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,name);startActivityForResult(i,10);});}
@@ -27,7 +43,15 @@ public class MainActivity extends Activity { WebView web; String pendingText;
  @JavascriptInterface public void pickFile(){runOnUiThread(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),11));}
  @JavascriptInterface public void shareFile(String name,String mime,String data){runOnUiThread(()->{try{java.io.File f=new java.io.File(getCacheDir(),"RUOSS-schede.json");try(java.io.FileOutputStream o=new java.io.FileOutputStream(f)){o.write(data.getBytes("UTF-8"));}android.net.Uri u=android.net.Uri.parse("content://com.mytraining.share/RUOSS-schede.json");Intent i=new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM,u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);i.setClipData(ClipData.newRawUri(name,u));startActivity(Intent.createChooser(i,"Condividi scheda RUOSS"));}catch(Exception e){ToastMessage("Condivisione non riuscita");}});}
 
- @JavascriptInterface public void scheduleRest(long end,String name){AlarmManager a=(AlarmManager)getSystemService(ALARM_SERVICE);PendingIntent p=alarm(name);a.cancel(p);try{if(Build.VERSION.SDK_INT<31||a.canScheduleExactAlarms())a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,end,p);else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,end,p);}catch(SecurityException e){a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,end,p);}}
+ @JavascriptInterface public void scheduleRest(long end,String name){AlarmManager a=(AlarmManager)getSystemService(ALARM_SERVICE);PendingIntent p=alarm(name);NotificationManager nm=getSystemService(NotificationManager.class);
+ boolean blocked=!nm.areNotificationsEnabled();
+ if(Build.VERSION.SDK_INT>=26){
+  NotificationChannel channel=nm.getNotificationChannel("rest");
+  blocked|=channel!=null&&channel.getImportance()<NotificationManager.IMPORTANCE_HIGH;
+ }
+ if(blocked)runOnUiThread(()->offerSettings(false));
+ else if(Build.VERSION.SDK_INT>=31&&!a.canScheduleExactAlarms())runOnUiThread(()->offerSettings(true));
+ try{if(Build.VERSION.SDK_INT<31||a.canScheduleExactAlarms())a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,end,p);else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,end,p);}catch(SecurityException e){a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,end,p);}}
  @JavascriptInterface public void cancelRest(){((AlarmManager)getSystemService(ALARM_SERVICE)).cancel(alarm(""));}
  }
  void ToastMessage(String s){android.widget.Toast.makeText(this,s,android.widget.Toast.LENGTH_LONG).show();}
