@@ -1,7 +1,7 @@
 name: RUOSS iOS
 on:
   push:
-    branches: ['fix/ruoss-december-2026']
+    branches: ['ios/ruoss-3.3.6']
   workflow_dispatch:
 jobs:
   build:
@@ -37,11 +37,11 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R RUOSS.xcarchive/Products/Applications/RUOSS.app Payload/
-          ditto -c -k --keepParent RUOSS.xcarchive RUOSS-3.3.5.xcarchive.zip
-          zip -qr RUOSS-3.3.5-unsigned.ipa Payload
+          ditto -c -k --keepParent RUOSS.xcarchive RUOSS-3.3.6.xcarchive.zip
+          zip -qr RUOSS-3.3.6-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: RUOSS-iPhone-unsigned
           path: |
-            RUOSS-3.3.5-unsigned.ipa
-            RUOSS-3.3.5.xcarchive.zip
+            RUOSS-3.3.6-unsigned.ipa
+            RUOSS-3.3.6.xcarchive.zip
