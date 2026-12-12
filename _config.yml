@@ -1,0 +1,5 @@
+title: RUOSS
+description: Assistenza e privacy per iPhone e iPad
+theme: jekyll-theme-cayman
+plugins:
+  - jekyll-relative-links
