@@ -36,7 +36,7 @@ jobs:
           unset APPLE_PRIVATE_KEY
           openssl pkey -in "$key" -noout
           auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID FW332SQ9PG -authenticationKeyIssuerID eb2fe4a3-22be-4185-a553-cfcd5e3489a5)
-          xcodebuild -quiet -project ios/RUOSS.xcodeproj -scheme RUOSS -configuration Release -destination 'generic/platform=iOS' -archivePath RUOSS.xcarchive "${auth[@]}" DEVELOPMENT_TEAM=9V49J42B26 CODE_SIGN_STYLE=Automatic archive
+          xcodebuild -quiet -destination-timeout 90 -project ios/RUOSS.xcodeproj -scheme RUOSS -configuration Release -destination 'generic/platform=iOS' -archivePath RUOSS.xcarchive "${auth[@]}" DEVELOPMENT_TEAM=9V49J42B26 CODE_SIGN_STYLE=Automatic archive
           app=RUOSS.xcarchive/Products/Applications/RUOSS.app
           cmp app/src/main/assets/index.html "$app/index.html"
           diff -qr app/src/main/assets/exercise-videos "$app/exercise-videos"
