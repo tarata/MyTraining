@@ -32,7 +32,22 @@ jobs:
           key="$RUNNER_TEMP/AuthKey_FW332SQ9PG.p8"
           trap 'rm -f "$key"' EXIT
           test -n "$APPLE_PRIVATE_KEY" || { echo "Missing RUOSS_ASC_PRIVATE_KEY"; exit 1; }
-          printf '%s\n' "$APPLE_PRIVATE_KEY" | tr -d '\r' > "$key"
+          python3 - "$key" <<'PY'
+          import base64, os, re, sys, textwrap
+          data=os.environ["APPLE_PRIVATE_KEY"].strip().lstrip('\ufeff').replace('\\n','\n').replace('\\r','')
+          if 'BEGIN' not in data:
+              try:
+                  v=base64.b64decode(''.join(data.split()),validate=True)
+                  if b'BEGIN' in v: data=v.decode()
+              except Exception: pass
+          block=re.search(r'-----BEGIN PRIVATE KEY-----([\s\S]*?)-----END PRIVATE KEY-----',data)
+          body=''.join((block[1] if block else data).split())
+          try: der=base64.b64decode(body,validate=True)
+          except Exception: sys.exit('Secret format invalid: copy the entire PEM file.')
+          if not der.startswith(b'\x30'): sys.exit('Not a DER private key. Check PEM paste.')
+          with open(sys.argv[1],'w') as f:
+              f.write('-----BEGIN PRIVATE KEY-----\n'+'\n'.join(textwrap.wrap(body,64))+'\n-----END PRIVATE KEY-----\n')
+          PY
           unset APPLE_PRIVATE_KEY
           openssl pkey -in "$key" -noout
           auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID FW332SQ9PG -authenticationKeyIssuerID eb2fe4a3-22be-4185-a553-cfcd5e3489a5)
