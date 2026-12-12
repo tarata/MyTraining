@@ -31,7 +31,7 @@ jobs:
           app=build/Build/Products/Release-iphonesimulator/RUOSS.app
           cp "$app/index.html" original.html
           xcrun simctl list devices available
-          for family in 'iPhone (17|16) Pro; do
+          for family in 'iPhone (17|16) Pro$'; do
             id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys,re; print(next(d["udid"] for os,ds in reversed(list(json.load(sys.stdin)["devices"].items())) if "iOS" in os for d in ds if re.search(sys.argv[1],d["name"])))' "$family")
             xcrun simctl bootstatus "$id" -b
             xcrun simctl status_bar "$id" override --time '9:41' --batteryState charged --batteryLevel 100 || true
@@ -50,24 +50,4 @@ jobs:
         if: always()
         with:
           name: RUOSS-medium-336
-          path: shots/*.png
-; do
-            id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys,re; print(next(d["udid"] for os,ds in reversed(list(json.load(sys.stdin)["devices"].items())) if "iOS" in os for d in ds if re.search(sys.argv[1],d["name"])))' "$family")
-            xcrun simctl bootstatus "$id" -b
-            xcrun simctl status_bar "$id" override --time '9:41' --batteryState charged --batteryLevel 100 || true
-            for view in A B S; do
-              cp original.html "$app/index.html"
-              echo "<script>window.addEventListener('load',()=>setTimeout(()=>{select('$view'); if('$view'==='B')document.getElementById('startWorkout').click()},600))</script>" >> "$app/index.html"
-              xcrun simctl install "$id" "$app"
-              xcrun simctl launch "$id" com.mytraining.ruoss capture
-              sleep 15
-              xcrun simctl io "$id" screenshot "shots/${family%% *}-$view.png"
-              xcrun simctl terminate "$id" com.mytraining.ruoss
-            done
-            xcrun simctl shutdown "$id"
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: RUOSS-store-screens-336
           path: shots/*.png
