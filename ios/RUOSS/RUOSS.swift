@@ -66,7 +66,7 @@ final class TrainingController: UIViewController, WKScriptMessageHandler, UIDocu
           const send = (action, data = {}) => window.webkit.messageHandlers.native.postMessage({ action, ...data });
           window.Android = {
             donate: () => send('donate'),
-            shareText: text => send('shareText', { text }),
+            shareText: text => send('shareText', { text: text.replace('https://play.google.com/store/apps/details?id=com.mytraining', 'https://apps.apple.com/app/id6846416744') }),
             cancelRest: () => send('cancel'),
             scheduleRest: (end, name) => send('rest', { end, name }),
             pickFile: () => send('pick'),
