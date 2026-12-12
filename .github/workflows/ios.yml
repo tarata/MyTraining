@@ -18,6 +18,7 @@ jobs:
           s=p.read_text().replace('center.requestAuthorization','if ProcessInfo.processInfo.arguments.contains("capture") { return true }\n        center.requestAuthorization')
           p.write_text(s)
           PY
+          sed -i '' 's/Versione 3.3.5/Versione 3.3.6/g' app/src/main/assets/index.html
           command -v xcodegen || brew install xcodegen
           cd ios && xcodegen generate
       - name: Build simulator
@@ -36,10 +37,10 @@ jobs:
             xcrun simctl status_bar "$id" override --time '9:41' --batteryState charged --batteryLevel 100 || true
             for view in A B S; do
               cp original.html "$app/index.html"
-              echo "<script>window.addEventListener('load',()=>setTimeout(()=>select('$view'),600))</script>" >> "$app/index.html"
+              echo "<script>window.addEventListener('load',()=>setTimeout(()=>{select('$view'); if('$view'==='B')document.getElementById('startWorkout').click()},600))</script>" >> "$app/index.html"
               xcrun simctl install "$id" "$app"
               xcrun simctl launch "$id" com.mytraining.ruoss capture
-              sleep 9
+              sleep 15
               xcrun simctl io "$id" screenshot "shots/${family%% *}-$view.png"
               xcrun simctl terminate "$id" com.mytraining.ruoss
             done
@@ -48,5 +49,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: RUOSS-store-screens
+          name: RUOSS-store-screens-336
           path: shots/*.png
