@@ -1,47 +1,52 @@
-name: RUOSS iOS
+name: RUOSS App Store screenshots
 on:
   push:
-    branches: ['ios/ruoss-3.3.6']
-  workflow_dispatch:
+    branches: ['ios/store-screens-336']
+permissions:
+  contents: read
 jobs:
-  build:
+  screenshots:
     runs-on: macos-26
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Verify the shared workout on WebKit
+      - name: Prepare simulator only (skip system permission dialog and navigate real views)
         run: |
-          npm install --prefix "$RUNNER_TEMP/ruoss-tests" playwright@1.56.1
-          "$RUNNER_TEMP/ruoss-tests/node_modules/.bin/playwright" install webkit
-          NODE_PATH="$RUNNER_TEMP/ruoss-tests/node_modules" node tests/mobile.cjs --webkit
-      - name: Check App Store SDK
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('ios/RUOSS/RUOSS.swift')
+          s=p.read_text().replace('center.requestAuthorization','if ProcessInfo.processInfo.arguments.contains("capture") { return true }\n        center.requestAuthorization')
+          p.write_text(s)
+          PY
+          command -v xcodegen || brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Build simulator
         run: |
-          xcodebuild -version
-          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
-          echo "iPhoneOS SDK $sdk"
-          test "${sdk%%.*}" -ge 26
-      - run: command -v xcodegen || brew install xcodegen
-      - run: cd ios && xcodegen generate
-      - run: xcodebuild -project ios/RUOSS.xcodeproj -scheme RUOSS -configuration Release -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -quiet -project ios/RUOSS.xcodeproj -scheme RUOSS -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Capture real iOS views
+        run: |
+          set -eu
+          mkdir shots
+          app=build/Build/Products/Release-iphonesimulator/RUOSS.app
+          cp "$app/index.html" original.html
+          xcrun simctl list devices available
+          for family in 'iPhone (17|16) Pro Max' 'iPad Pro 13'; do
+            id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys,re; print(next(d["udid"] for os,ds in reversed(list(json.load(sys.stdin)["devices"].items())) if "iOS" in os for d in ds if re.search(sys.argv[1],d["name"])))' "$family")
+            xcrun simctl bootstatus "$id" -b
+            xcrun simctl status_bar "$id" override --time '9:41' --batteryState charged --batteryLevel 100 || true
+            for view in A B S; do
+              cp original.html "$app/index.html"
+              echo "<script>window.addEventListener('load',()=>setTimeout(()=>select('$view'),600))</script>" >> "$app/index.html"
+              xcrun simctl install "$id" "$app"
+              xcrun simctl launch "$id" com.mytraining.ruoss capture
+              sleep 9
+              xcrun simctl io "$id" screenshot "shots/${family%% *}-$view.png"
+              xcrun simctl terminate "$id" com.mytraining.ruoss
+            done
+            xcrun simctl shutdown "$id"
+          done
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: RUOSS-iOS-simulator
-          path: build/Build/Products/Release-iphonesimulator/RUOSS.app
-      - name: Build unsigned iPhone application
-        run: xcodebuild -project ios/RUOSS.xcodeproj -scheme RUOSS -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath RUOSS.xcarchive CODE_SIGNING_ALLOWED=NO archive
-      - name: Verify bundled workout resource
-        run: |
-          bundled=RUOSS.xcarchive/Products/Applications/RUOSS.app
-          cmp app/src/main/assets/index.html "$bundled/index.html"
-          diff -qr app/src/main/assets/exercise-videos "$bundled/exercise-videos"
-      - name: Package unsigned IPA
-        run: |
-          mkdir -p Payload
-          cp -R RUOSS.xcarchive/Products/Applications/RUOSS.app Payload/
-          ditto -c -k --keepParent RUOSS.xcarchive RUOSS-3.3.6.xcarchive.zip
-          zip -qr RUOSS-3.3.6-unsigned.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: RUOSS-iPhone-unsigned
-          path: |
-            RUOSS-3.3.6-unsigned.ipa
-            RUOSS-3.3.6.xcarchive.zip
+          name: RUOSS-store-screens
+          path: shots/*.png
