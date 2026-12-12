@@ -1,0 +1,52 @@
+name: RUOSS 3.3.6 App Store upload
+on:
+  push:
+    branches: ['ios/send-336-19']
+    paths: ['.github/workflows/ruoss-upload.yml']
+permissions:
+  contents: read
+concurrency: ruoss-ios-distribution
+jobs:
+  upload:
+    if: github.event.head_commit.message == 'Send RUOSS 3.3.6 build 19 to Apple'
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare iOS project
+        run: |
+          set -eu
+          command -v xcodegen || brew install xcodegen
+          cd ios
+          xcodegen generate
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          test "${sdk%%.*}" -ge 26
+      - name: Archive and upload using Apple automatic signing
+        env:
+          APPLE_PRIVATE_KEY: ${{ secrets.RUOSS_ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/AuthKey_FW332SQ9PG.p8"
+          trap 'rm -f "$key"' EXIT
+          test -n "$APPLE_PRIVATE_KEY" || { echo "Missing RUOSS_ASC_PRIVATE_KEY"; exit 1; }
+          printf '%s\n' "$APPLE_PRIVATE_KEY" | tr -d '\r' > "$key"
+          unset APPLE_PRIVATE_KEY
+          openssl pkey -in "$key" -noout
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID FW332SQ9PG -authenticationKeyIssuerID eb2fe4a3-22be-4185-a553-cfcd5e3489a5)
+          xcodebuild -quiet -project ios/RUOSS.xcodeproj -scheme RUOSS -configuration Release -destination 'generic/platform=iOS' -archivePath RUOSS.xcarchive "${auth[@]}" DEVELOPMENT_TEAM=9V49J42B26 CODE_SIGN_STYLE=Automatic archive
+          app=RUOSS.xcarchive/Products/Applications/RUOSS.app
+          cmp app/src/main/assets/index.html "$app/index.html"
+          diff -qr app/src/main/assets/exercise-videos "$app/exercise-videos"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mytraining.ruoss
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 3.3.6
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 19
+          plutil -create xml1 Export.plist
+          plutil -insert teamID -string 9V49J42B26 Export.plist
+          plutil -insert method -string app-store-connect Export.plist
+          plutil -insert destination -string upload Export.plist
+          plutil -insert signingStyle -string automatic Export.plist
+          plutil -insert manageAppVersionAndBuildNumber -bool NO Export.plist
+          xcodebuild -exportArchive -archivePath RUOSS.xcarchive -exportOptionsPlist Export.plist -exportPath export "${auth[@]}"
